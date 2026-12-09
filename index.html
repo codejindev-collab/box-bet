@@ -371,12 +371,6 @@ function rulesHTML(){
   <details><summary>승리와 패배</summary><ul>
   <li>10라운드가 끝났을 때 점수가 가장 높은 사람이 이겨요.</li>
   <li>게임 코인이 0개가 되면 그 자리에서 져요. 남은 라운드 수만큼은 코인을 남겨 두세요. 단, 마지막 10라운드에는 코인을 다 걸어도 괜찮아요.</li></ul></details>
-  <details><summary>히든 규칙 보기 20개</summary>
-  <table class="rtab"><thead><tr><th>번호</th><th>종류</th><th>규칙</th></tr></thead><tbody>
-  ${Object.keys(R).map(id=>`<tr><td>${id}</td><td>${R[id][0]}</td><td>${R[id][1]}</td></tr>`).join('')}
-  </tbody></table>
-  <p class="hint">여러 상자가 똑같이 "가장 많다/적다"면 모두 해당돼요. "가장 적은 상자"는 사람이 1명 이상 들어온 상자끼리 비교해요. 12번은 가장 많이 건 사람이 나누지 않은 점수(상자 점수 × 건 코인)를 받고 나머지는 0점이에요.</p>
-  </details>
   </div></section>`;
 }
 function showSetup(){
@@ -417,7 +411,7 @@ function showSetup(){
     <h2>온라인으로 하기</h2>
     <p class="hint" style="margin-bottom:12px">각자 자기 폰이나 컴퓨터로 이 주소에 들어와요. 한 사람이 방을 만들고 코드 5자리를 알려 주면 나머지가 참가해요. 방장 창을 닫으면 게임이 끝나요.</p>
     <div class="onl">
-      <label>내 이름<input id="myName" maxlength="10" value="${esc(S.my)}" placeholder="예: 진우"></label>
+      <label>내 이름<input id="myName" maxlength="10" value="${esc(S.my)}" placeholder="예: 홍길동"></label>
       <button class="btn big" data-act="host">방 만들기</button>
       <div class="onlRow"><input id="codeIn" maxlength="5" placeholder="방 코드" aria-label="방 코드"><button class="btn big ghost" data-act="joinroom">참가하기</button></div>
       <p id="onlMsg" role="status"></p>
