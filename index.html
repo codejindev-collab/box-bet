@@ -441,7 +441,7 @@ function secretNote(p){
   const out=[];
   const L=G.last&&G.last[p.id];
   if(L&&G.lastAR===G.round-1){
-    if(L.mine)out.push(L.mine.ok?`지난 입찰 <b>성공</b>: ${BN(L.mine.box)}에 「${esc(R[L.mine.rid][1])}」 규칙을 붙였어요. (규칙 코인 ${L.mine.bid}개 사용)`:(L.mine.why==='dup'?`지난 입찰 <b>실패</b>: 「${esc(R[L.mine.rid][1])}」 규칙이 이미 다른 상자에 붙어 있어요.`:`지난 입찰 <b>실패</b>: ${BN(L.mine.box)}을 다른 사람이 먼저 차지했어요.`)+` 규칙 코인 ${L.mine.bid}개는 돌려받지 못해요.`);
+    if(L.mine)out.push(L.mine.ok?`지난 입찰 <b>성공</b>: ${BN(L.mine.box)}에 「${esc(R[L.mine.rid][1])}」 규칙을 붙였어요. (규칙 코인 ${L.mine.bid}개 사용)`:(L.mine.why==='dup'?`지난 입찰 <b>실패</b>: 「${esc(R[L.mine.rid][1])}」 규칙이 이미 다른 상자에 붙어 있어요.`:`지난 입찰 <b>실패</b>: 다른 사람이 ${BN(L.mine.box)} 자리를 먼저 차지했어요.`)+` 규칙 코인 ${L.mine.bid}개는 돌려받지 못해요.`);
     for(const x of L.lost||[])out.push(`${BN(x.box)}에 붙여 둔 내 규칙 「${esc(R[x.rid][1])}」 규칙이 다른 사람의 규칙으로 <b>바뀌었어요</b>.`);
   }
   const mr=myRules(p);
