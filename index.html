@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>상자 배팅</title>
+<meta name="description" content="상자에 코인을 걸어 점수를 나눠 갖는 눈치 게임. 상자마다 숨은 규칙은 플레이어가 몰래 정한다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 친구끼리 하는 눈치 게임 — 짧고 쉬운 말
+   PICTURE: 초록 게임 테이블 위에 놓인 종이 상자와 금화
+   COLOUR: 짙은 초록 테이블, 크래프트 종이 상자, 금화 노랑, 경고 빨강
+   TYPE: Black Han Sans 제목 + Noto Sans KR 본문 */
+:root{color-scheme:dark;--bg:#0e2e27;--panel:#164238;--panel2:#1d5045;--line:#2c6455;--ink:#fff6e4;--mute:#a9c4b8;--gold:#f4c34f;--kraft:#d6a866;--kraft2:#b8874a;--red:#ff6b5a;--ok:#8fe39a;--warn:#ffb648}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;word-break:keep-all;overflow-wrap:anywhere}
+h1,h2,h3{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.15;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.band{padding:clamp(24px,4vw,56px) max(4vw,16px)}
+.wrap{max-width:1180px;margin:auto}
+.btn{background:var(--gold);color:#2a1d00;border:0;border-radius:12px;padding:10px 18px;min-height:46px;font-weight:700}
+.btn:disabled{background:#3b5a51;color:#86a198;cursor:not-allowed}
+.btn.big{font-size:18px;padding:12px 26px}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none}
+.hint{color:var(--mute);font-size:14px;margin:6px 0 0}
+.gold{color:var(--gold)}.red{color:var(--red)}.ok{color:var(--ok)}.warn{color:var(--warn)}
+/* 시작 화면 */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.hero h1{font-size:clamp(52px,8vw,96px);letter-spacing:-1px}
+.hero h1 span{color:var(--gold)}
+.lead{font-size:18px;color:#e6eedf;max-width:32em;margin:16px 0 24px}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.table{background:radial-gradient(circle at 50% 35%,#1d5a4b,#0b241e);border-radius:22px;padding:28px 20px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;box-shadow:inset 0 0 0 6px #0a1f1a,0 20px 50px rgba(0,0,0,.4)}
+.toy{position:relative;background:var(--kraft);border-radius:8px;padding:28px 10px 14px;text-align:center;color:#3b2508;box-shadow:0 8px 0 var(--kraft2)}
+.toy::before{content:"";position:absolute;left:-4px;right:-4px;top:0;height:16px;background:#e5bb7d;border-radius:6px 6px 2px 2px;box-shadow:0 2px 0 var(--kraft2)}
+.toy b{display:block;font:400 36px "Black Han Sans"}
+.toy small{font-weight:700}
+.toy .q{position:absolute;right:8px;top:20px;font:400 22px "Black Han Sans";color:#7a4b12;opacity:.7}
+.coins{display:flex;justify-content:center;gap:3px;margin-top:6px;min-height:16px}
+.coins i{width:16px;height:16px;border-radius:50%;background:var(--gold);box-shadow:inset 0 -3px 0 #c9922a}
+.sec h2{font-size:32px;margin-bottom:12px}
+.sec+.sec{border-top:1px solid var(--line)}
+.countRow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}
+.countRow input{width:80px;font-size:16px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:46px}
+.rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:8px}
+.prow{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:10px;padding:8px 10px}
+.prow input{flex:1;font-size:16px;background:transparent;border:0;border-bottom:1px solid var(--line);color:var(--ink);padding:6px 2px}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex:none}
+.seg button{background:transparent;border:0;padding:6px 10px;min-height:40px;font-size:14px;color:var(--mute)}
+.seg button.on{background:var(--ink);color:var(--bg);font-weight:700}
+.onl{display:grid;gap:12px;max-width:560px}
+.onl label{display:grid;gap:4px;color:var(--mute);font-size:14px}
+.onl input{font-size:17px;padding:10px 12px;min-height:46px;border-radius:9px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.onlRow{display:flex;gap:8px;flex-wrap:wrap}
+.onlRow input{flex:1;min-width:140px;text-transform:uppercase;letter-spacing:3px;font-weight:700}
+#onlMsg{color:var(--warn);min-height:1.5em;margin:0}
+.rules details{background:var(--panel);border-radius:12px;padding:6px 18px;margin-bottom:10px}
+.rules summary{cursor:pointer;font-weight:700;padding:10px 0;font-size:17px}
+.rules ol,.rules ul{padding-left:1.3em}
+.rules li{margin:4px 0}
+.rtab{border-collapse:collapse;width:100%;margin:6px 0 14px;font-size:15px}
+.rtab td,.rtab th{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top}
+.rtab th{color:var(--mute);font-weight:500}
+.ex{background:var(--panel2);border-radius:10px;padding:10px 14px;margin:8px 0}
+/* 차례 화면 */
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 20px;padding:10px max(2vw,16px);background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.tl{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.rn{font-family:"Black Han Sans";font-size:24px}
+.who{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px}
+.stats{display:flex;gap:16px;flex-wrap:wrap;font-size:15px}
+.stats b{font-size:18px}
+.badge{font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--gold);color:#2a1d00}
+.turn{max-width:1180px;margin:auto;padding:16px max(2vw,16px) 40px;display:grid;gap:16px}
+.card{background:var(--panel);border-radius:14px;padding:16px}
+.card h3{font-size:22px;margin-bottom:10px;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.card h3 small{font:500 14px "Noto Sans KR";color:var(--mute)}
+.secret{background:#3a2c0f;border:1.5px dashed var(--gold);border-radius:12px;padding:10px 14px;font-size:15px}
+.secret b{color:var(--gold)}
+.boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px;padding-top:10px}
+.bx{position:relative;background:var(--kraft);color:#3b2508;border:0;border-radius:10px;padding:30px 10px 14px;text-align:center;box-shadow:0 7px 0 var(--kraft2);transition:transform .12s}
+.bx::before{content:"";position:absolute;left:-5px;right:-5px;top:0;height:18px;background:#e5bb7d;border-radius:7px 7px 2px 2px;box-shadow:0 2px 0 var(--kraft2)}
+.bx .nm{display:block;font-weight:700;font-size:15px}
+.bx .sc{display:block;font:400 42px/1.1 "Black Han Sans"}
+.bx .sc small{font-size:16px}
+.bx .mine{display:block;margin-top:6px;font-size:12.5px;background:#3b2508;color:var(--gold);border-radius:6px;padding:3px 6px}
+.bx.on{transform:translateY(-6px);box-shadow:0 13px 0 var(--kraft2),0 0 0 4px var(--gold)}
+.bx:disabled{cursor:default}
+.betrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.betrow button{min-width:52px;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);font-weight:700}
+.betnum{font:400 44px "Black Han Sans";color:var(--gold);min-width:90px;text-align:center}
+.betrow input[type=range]{flex:1 1 240px;accent-color:var(--gold);height:40px}
+.msg{border-radius:10px;padding:8px 12px;font-size:14.5px;margin-top:10px}
+.msg.w{background:rgba(255,182,72,.14);border:1px solid var(--warn);color:#ffe0ad}
+.msg.b{background:rgba(255,107,90,.16);border:1px solid var(--red);color:#ffd0c9}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.opt{text-align:left;background:var(--panel2);border:2px solid transparent;border-radius:10px;padding:10px 12px;min-height:56px}
+.opt small{display:block;color:var(--mute);font-size:12.5px}
+.opt.on{border-color:var(--gold);background:#2a5a4c}
+.rboxes{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.rboxes button{min-width:64px;min-height:46px;border-radius:10px;border:2px solid var(--line);background:var(--panel2);font-weight:700}
+.rboxes button.on{border-color:var(--gold);background:var(--kraft);color:#3b2508}
+.lbl{font-weight:700;margin:14px 0 6px;color:#e6eedf}
+.go{display:flex;justify-content:flex-end;align-items:center;gap:12px;flex-wrap:wrap}
+/* 가림 화면 */
+.cover{min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px;background:radial-gradient(circle at 50% 40%,#1d5a4b,#081c17)}
+.cover h1{font-size:clamp(40px,8vw,76px);margin:8px 0 14px}
+.cover p{color:var(--mute);font-size:18px;margin:0 0 24px}
+/* 결과 */
+.rep h1{font-size:clamp(34px,5vw,54px);margin-bottom:6px}
+.rgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin:16px 0}
+.rbox{background:var(--panel);border-radius:12px;overflow:hidden}
+.rbox header{background:var(--kraft);color:#3b2508;padding:8px 14px;display:flex;justify-content:space-between;align-items:baseline}
+.rbox header b{font:400 22px "Black Han Sans"}
+.rbox ul{list-style:none;margin:0;padding:6px 14px 10px}
+.rbox li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.rbox li:last-child{border:0}
+.rbox .pn{display:flex;align-items:center;gap:6px;font-weight:700}
+.rbox .pt{font-weight:700;text-align:right}
+.rbox .sub{grid-column:1/-1;color:var(--mute);font-size:12.5px}
+.rbox .empty{color:var(--mute);padding:10px 0}
+.board{width:100%;border-collapse:collapse;font-size:15px}
+.board th,.board td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+.board th{color:var(--mute);font-weight:500}
+.board td.n{text-align:right;font-variant-numeric:tabular-nums}
+.board tr.out td{opacity:.55}
+.tag{font-size:12px;font-weight:700;background:var(--red);color:#fff;border-radius:6px;padding:2px 7px;margin-left:6px}
+.tag.win{background:var(--gold);color:#2a1d00}
+.hist details{background:var(--panel);border-radius:10px;padding:4px 14px;margin:6px 0}
+.hist summary{cursor:pointer;padding:8px 0;font-weight:700}
+.hist .hb{margin:4px 0 8px;font-size:14px}
+.hist .hb b{color:var(--kraft)}
+.code{font-size:clamp(52px,11vw,104px);letter-spacing:10px;color:var(--gold);margin:4px 0 10px}
+.wl{list-style:none;padding:0;margin:0 auto 20px;max-width:420px;text-align:left}
+.wl li{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;background:var(--panel);border-radius:8px;margin:6px 0}
+.wl .s-done{color:var(--ok)}.wl .s-off{color:var(--red)}.wl .s-wait{color:var(--warn)}
+.step{display:flex;align-items:center;gap:6px}
+.step button{width:38px;height:38px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);font-size:18px}
+.step b{min-width:24px;text-align:center}
+.reveal li{margin:5px 0}
+@media(max-width:860px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.top{position:static}.rows{grid-template-columns:minmax(0,1fr)}.rtab{font-size:13.5px}.boxes{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(prefers-reduced-motion:no-preference){.cover h1{animation:pop .45s ease-out}@keyframes pop{from{transform:scale(.9);opacity:0}to{transform:none;opacity:1}}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>
+'use strict';
+const app=document.getElementById('app');
+const ROUNDS=10, RULE_ROUNDS=[1,3,5,7,9], LETTERS='ABCDEF', KEY='boxbet-save';
+const COLORS=['#ff6b5a','#5ab0ff','#8fe39a','#f4c34f','#c38bff','#ff9ad5','#52e0d0','#ff9f43','#b4e05a','#9aa7ff','#ff5f8f','#4fd1ff','#e8e36b','#d9a2ff','#7cf0b0','#ffb4a0','#6fa8ff','#f07ce0','#c0f070','#ffd27a'];
+const R={
+ 1:['사람 수','3명 이상 들어오면 모두 2배'],
+ 2:['사람 수','4명 이상 들어오면 모두 0점'],
+ 3:['사람 수','혼자 들어오면 0점'],
+ 4:['사람 수','혼자 들어오면 2배'],
+ 5:['사람 수','들어온 사람 수가 짝수면 2배, 홀수면 절반'],
+ 6:['사람 수','들어온 사람 수 대신 2로 나눈다'],
+ 7:['다른 상자와 비교','사람이 가장 적은 상자면 2배'],
+ 8:['다른 상자와 비교','사람이 가장 많은 상자면 절반'],
+ 9:['건 코인 크기','가장 많이 건 사람은 절반'],
+ 10:['건 코인 크기','가장 적게 건 사람은 2배'],
+ 11:['건 코인 크기','두 번째로 많이 건 사람은 2배'],
+ 12:['건 코인 크기','가장 많이 건 사람이 상자 점수를 혼자 다 가져간다 (같은 사람이 둘 이상이면 아무도 못 가져간다)'],
+ 13:['건 코인 크기','10코인 미만으로 건 사람은 0점'],
+ 14:['건 코인 크기','5코인 이하로 건 사람은 3배'],
+ 15:['건 코인 숫자','홀수 코인을 건 사람은 2배'],
+ 16:['건 코인 숫자','같은 코인 수를 건 사람끼리는 0점'],
+ 17:['상자 점수','상자 점수 1.5배'],
+ 18:['상자 점수','상자 점수 절반'],
+ 19:['코인과 함정','건 게임 코인의 절반을 돌려받는다 (점수는 그대로)'],
+ 20:['코인과 함정','함정: 얻은 점수만큼 오히려 점수가 깎인다']
+};
+/* 컴퓨터가 "내 규칙이 붙은 상자"를 얼마나 좋게 보는지 (대략) */
+const EST={1:1.5,2:.5,3:.7,4:1.3,5:1.1,6:1.7,7:1.3,8:.8,9:.8,10:1.2,11:1.2,12:1.2,13:.8,14:1,15:1.3,16:.7,17:1.5,18:.5,19:1.1,20:-1};
+const rnd=n=>Math.floor(Math.random()*n);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+function boxCount(n){return n<=5?3:n<=10?4:n<=14?5:6}
+const isRR=r=>RULE_ROUNDS.includes(r);
+const BN=i=>'상자 '+LETTERS[i];
+const fmt=n=>(n>0?'+':'')+n.toLocaleString('ko-KR');
+const rname=id=>`${id}. ${R[id][1]}`;
+
+let G=null,cur=null;
+const S={rows:[],my:''};
+try{S.my=localStorage.getItem('boxbet-name')||''}catch(e){}
+for(let i=0;i<4;i++)S.rows.push({name:'플레이어 '+(i+1),human:i<2});
+function alive(){return G.players.filter(p=>!p.out)}
+
+/* ---------- 게임 진행 ---------- */
+function newGame(rows=S.rows,online=false){
+  const n=rows.length,nb=boxCount(n);
+  G={online,round:1,phase:'turn',nb,
+    players:rows.map((r,i)=>({id:i,name:(r.name||'').trim().slice(0,10)||('플레이어 '+(i+1)),human:!!r.human,owner:r.owner||null,color:COLORS[i],coins:100,rc:100,score:0,out:false,outRound:0,offline:false})),
+    boxes:Array.from({length:nb},()=>({score:0,rule:null})),
+    opts:[],ch:{},done:[],queue:[],qi:0,hist:[],alog:[],last:{},lastAR:0,final:false};
+  if(online)G.me=0;
+  startRound();
+}
+function startRound(){
+  G.phase='turn';G.ch={};G.done=[];
+  G.boxes.forEach(b=>b.score=50+rnd(151));
+  G.opts=isRR(G.round)?shuffle(Object.keys(R).map(Number)).slice(0,G.nb+1).sort((a,b)=>a-b):[];
+  for(const p of alive())if(!p.human)G.ch[p.id]=aiChoose(p);
+  if(G.online){
+    broadcast();
+    const me=G.players[G.me];
+    if(me&&!me.out)showTurn(me);else showWait();
+    checkDone();return;
+  }
+  G.queue=alive().filter(p=>p.human).map(p=>p.id);G.qi=0;save();nextTurn();
+}
+function nextTurn(){
+  if(G.qi<G.queue.length)showCover(G.players[G.queue[G.qi]]);
+  else resolve();
+}
+
+/* 한 상자 점수 계산 — 히든 규칙을 여기서 적용 */
+function scoreBox(b,E,ctx){
+  const n=E.length;if(!n)return[];
+  const rid=b.rule?b.rule.rid:0;let S0=b.score;
+  if(rid===17)S0*=1.5;if(rid===18)S0*=.5;
+  const div=rid===6?2:n;
+  const bets=E.map(e=>e.bet),mx=Math.max(...bets),mn=Math.min(...bets);
+  const second=[...new Set(bets)].sort((a,b)=>b-a)[1];
+  return E.map(e=>{
+    const base=Math.round(b.score/n*e.bet);
+    let p=S0/div*e.bet,refund=0;
+    switch(rid){
+      case 1:if(n>=3)p*=2;break;
+      case 2:if(n>=4)p=0;break;
+      case 3:if(n===1)p=0;break;
+      case 4:if(n===1)p*=2;break;
+      case 5:p*=n%2===0?2:.5;break;
+      case 7:if(n===ctx.minN)p*=2;break;
+      case 8:if(n===ctx.maxN)p*=.5;break;
+      case 9:if(e.bet===mx)p*=.5;break;
+      case 10:if(e.bet===mn)p*=2;break;
+      case 11:if(second!==undefined&&e.bet===second)p*=2;break;
+      case 12:{const top=bets.filter(x=>x===mx).length;p=(e.bet===mx&&top===1)?S0*e.bet:0;break}
+      case 13:if(e.bet<10)p=0;break;
+      case 14:if(e.bet<=5)p*=3;break;
+      case 15:if(e.bet%2===1)p*=2;break;
+      case 16:if(bets.filter(x=>x===e.bet).length>1)p=0;break;
+      case 19:refund=Math.floor(e.bet/2);break;
+      case 20:p=-p;break;
+    }
+    return {id:e.id,bet:e.bet,pts:Math.round(p),base,refund};
+  });
+}
+function resolve(){
+  const A=alive();
+  for(const p of A)if(!G.ch[p.id]){const c=aiChoose(p);c.rule=null;G.ch[p.id]=c}
+  const E=G.boxes.map(()=>[]);
+  for(const p of A){const c=G.ch[p.id];E[c.box].push({id:p.id,bet:c.bet})}
+  const ns=E.map(e=>e.length).filter(x=>x>0),ctx={minN:Math.min(...ns),maxN:Math.max(...ns)};
+  const rec={round:G.round,boxes:[],out:[],auction:isRR(G.round)};
+  G.boxes.forEach((b,i)=>{
+    const res=scoreBox(b,E[i],ctx);
+    for(const r of res){const p=G.players[r.id];p.score+=r.pts;p.coins+=r.refund-r.bet}
+    rec.boxes.push({score:b.score,n:E[i].length,list:res});
+  });
+  for(const p of A)if(p.coins<=0){p.coins=0;p.out=true;p.outRound=G.round;rec.out.push(p.id)}
+  if(isRR(G.round)){
+    G.last={};G.lastAR=G.round;
+    const bids=A.filter(p=>!p.out).map(p=>({p,r:G.ch[p.id].rule})).filter(x=>x.r&&x.r.bid>0)
+      .map(x=>({id:x.p.id,rid:x.r.rid,box:x.r.box,bid:x.r.bid,rcBefore:x.p.rc,tie:Math.random()}));
+    for(const b of bids)G.players[b.id].rc-=b.bid;
+    bids.sort((a,b)=>b.bid-a.bid||b.rcBefore-a.rcBefore||a.tie-b.tie);
+    const taken=new Set();
+    for(const b of bids){
+      const L={round:G.round,id:b.id,rid:b.rid,box:b.box,bid:b.bid,ok:false};
+      const dup=G.boxes.some((bx,j)=>j!==b.box&&bx.rule&&bx.rule.rid===b.rid);
+      if(taken.has(b.box))L.why='box';else if(dup)L.why='dup';
+      if(!L.why){
+        taken.add(b.box);L.ok=true;
+        const old=G.boxes[b.box].rule;
+        if(old&&old.owner!==b.id){(G.last[old.owner]=G.last[old.owner]||{lost:[]}).lost.push({rid:old.rid,box:b.box})}
+        G.boxes[b.box].rule={rid:b.rid,owner:b.id,round:G.round};
+      }
+      G.alog.push(L);
+      Object.assign(G.last[b.id]=G.last[b.id]||{lost:[]},{mine:L});
+    }
+  }
+  G.hist.push(rec);
+  if(G.round>=ROUNDS||alive().length<=1)G.final=true;
+  G.phase='report';cur=null;save();
+  if(G.online)broadcast();
+  showReport();
+}
+function goNext(){
+  if(G.final){G.phase='end';save();if(G.online)broadcast();showEnd();return}
+  G.round++;startRound();
+}
+function ranking(){
+  return [...G.players].sort((a,b)=>(a.out-b.out)||(b.score-a.score)||(b.coins-a.coins));
+}
+function winners(){
+  const A=alive();if(!A.length)return[];
+  const top=Math.max(...A.map(p=>p.score));return A.filter(p=>p.score===top);
+}
+
+/* ---------- 컴퓨터 플레이어 ---------- */
+function aiChoose(p){
+  const r=G.round,nb=G.nb,A=alive().length;
+  const keep=Math.max(1,ROUNDS-r),avail=p.coins-keep;
+  const avg=G.boxes.reduce((s,b)=>s+b.score,0)/nb;
+  let best=0,bv=-1e9;
+  G.boxes.forEach((b,i)=>{
+    const m=b.rule&&b.rule.owner===p.id?EST[b.rule.rid]:1;
+    const expN=Math.max(1,A/nb*b.score/avg);
+    const v=b.score*m/expN*(.55+Math.random()*.9);
+    if(v>bv){bv=v;best=i}
+  });
+  let bet;
+  if(avail<1)bet=1;
+  else{
+    bet=clamp(Math.round(avail/(ROUNDS+1-r)*(.5+Math.random()*1.3)),1,avail);
+    const own=G.boxes[best].rule&&G.boxes[best].rule.owner===p.id?G.boxes[best].rule.rid:0;
+    if(own===13)bet=Math.min(avail,Math.max(bet,10));
+    if(own===14)bet=Math.min(bet,5);
+    if(own===15&&bet%2===0)bet=bet+1<=avail?bet+1:Math.max(1,bet-1);
+    if(own===19)bet=Math.min(avail,bet*2);
+  }
+  let rule=null;
+  if(G.opts.length&&p.rc>0&&Math.random()<.75){
+    const left=RULE_ROUNDS.filter(x=>x>=r).length;
+    rule={rid:G.opts[rnd(G.opts.length)],box:rnd(nb),bid:clamp(Math.round(p.rc/left*(.4+Math.random()*1.4)),1,p.rc)};
+  }
+  return {box:best,bet,rule};
+}
+
+/* ---------- 저장 ---------- */
+function save(){if(G&&G.online)return;try{localStorage.setItem(KEY,JSON.stringify(G))}catch(e){}}
+function load(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null}catch(e){return null}}
+
+/* ---------- 화면: 시작 ---------- */
+function rulesHTML(){
+  const cats=[];for(const id in R){const c=R[id][0];if(!cats.includes(c))cats.push(c)}
+  return `<section class="band sec rules"><div class="wrap">
+  <h2>게임 규칙</h2>
+  <details open><summary>인원과 상자</summary>
+  <p>3명에서 20명까지 할 수 있어요. 상자 수는 3~5명이면 <b>3개</b>, 6~10명이면 <b>4개</b>, 11~14명이면 <b>5개</b>, 15~20명이면 <b>6개</b>예요.</p>
+  <p>각자 <b class="gold">게임 코인 100개</b>와 <b class="gold">규칙 코인 100개</b>를 받아요. 두 코인 모두 게임 전체 예산이고 다시 주지 않아요. 게임은 <b>10라운드</b>예요.</p></details>
+  <details><summary>라운드 진행</summary><ol>
+  <li>상자마다 점수(50~200점)가 공개돼요.</li>
+  <li>각자 상자 하나를 고르고 게임 코인을 걸어요. 매 라운드 <b>최소 1코인</b>은 꼭 걸어야 해요.</li>
+  <li>1, 3, 5, 7, 9라운드에는 <b>규칙 입찰</b>도 함께 해요.</li>
+  <li>모두 완료하면 결과가 공개돼요.</li></ol></details>
+  <details><summary>점수 계산</summary>
+  <p>내 점수 = 상자 점수 ÷ 그 상자에 들어온 사람 수 × 내가 건 코인</p>
+  <div class="ex">예) 100점 상자에 10명, 나는 20코인 → 100 ÷ 10 × 20 = <b class="gold">200점</b></div>
+  <p>상자에 히든 규칙이 있으면 이 점수에 규칙을 적용해요. 건 게임 코인은 돌려받지 않아요.</p></details>
+  <details><summary>히든 규칙과 입찰</summary><ol>
+  <li>1라운드에는 규칙이 하나도 없어요. 1, 3, 5, 7, 9라운드에 규칙 보기 20개 중 (상자 수 + 1)개가 나와요.</li>
+  <li>각자 보기 중 규칙 하나와 붙일 상자 하나를 정하고, 규칙 코인을 걸어 입찰해요. (0개를 걸면 이번엔 입찰 안 함)</li>
+  <li>많이 건 사람부터 자기 규칙을 상자에 붙여요. 앞사람이 이미 그 상자를 차지했으면 못 붙여요.</li>
+  <li>같은 규칙은 한 번에 한 상자에만 있을 수 있어요. 고른 규칙이 이미 다른 상자에 붙어 있으면 못 붙여요. 못 붙이면 건 규칙 코인은 돌려받지 못해요.</li>
+  <li>건 코인이 같으면 규칙 코인을 더 많이 가진 사람이 먼저예요.</li>
+  <li>새 규칙은 <b>다음 라운드부터</b> 적용돼요. (1라운드에 입찰한 규칙 → 2, 3라운드)</li>
+  <li>누가 어떤 규칙을 붙였는지는 <b>붙인 사람만</b> 알아요. 다음 입찰에서 바뀌기 전까지 그대로 있어요.</li></ol></details>
+  <details><summary>승리와 패배</summary><ul>
+  <li>10라운드가 끝났을 때 점수가 가장 높은 사람이 이겨요.</li>
+  <li>게임 코인이 0개가 되면 그 자리에서 져요. 남은 라운드 수만큼은 코인을 남겨 두세요.</li></ul></details>
+  <details><summary>히든 규칙 보기 20개</summary>
+  <table class="rtab"><thead><tr><th>번호</th><th>종류</th><th>규칙</th></tr></thead><tbody>
+  ${Object.keys(R).map(id=>`<tr><td>${id}</td><td>${R[id][0]}</td><td>${R[id][1]}</td></tr>`).join('')}
+  </tbody></table>
+  <p class="hint">여러 상자가 똑같이 "가장 많다/적다"면 모두 해당돼요. "가장 적은 상자"는 사람이 1명 이상 들어온 상자끼리 비교해요. 12번은 가장 많이 건 사람이 나누지 않은 점수(상자 점수 × 건 코인)를 받고 나머지는 0점이에요.</p>
+  </details>
+  </div></section>`;
+}
+function showSetup(){
+  cur=null;
+  const saved=load(),n=S.rows.length,canResume=saved&&!saved.online&&saved.phase!=='end';
+  app.innerHTML=`
+  <section class="band"><div class="wrap hero">
+    <div>
+      <h1>상자 <span>배팅</span></h1>
+      <p class="lead">상자에 코인을 걸어 점수를 나눠 갖는 눈치 게임. 상자마다 숨은 규칙이 있는데, 그 규칙은 <b>플레이어가 몰래</b> 정해요. 결과를 보고 누가 무슨 함정을 심었는지 알아내세요.</p>
+      <div class="acts">
+        <button class="btn big" data-act="jump">한 기기로 같이 하기</button>
+        <button class="btn big ghost" data-act="jumpOn">온라인으로 하기</button>
+        ${canResume?`<button class="btn big ghost" data-act="resume">이어서 하기 (${saved.round}라운드)</button>`:''}
+      </div>
+      <p class="hint">처음이라면 아래 "게임 규칙"을 먼저 읽어 보세요. 4분이면 충분해요.</p>
+    </div>
+    <div class="table" aria-hidden="true">
+      ${[[180,1,9],[70,4,0],[120,2,3],[150,6,0]].map(([s,k,c],i)=>`<div class="toy"><span class="q">?</span><small>상자 ${LETTERS[i]}</small><b>${s}점</b><small>${k}명</small><div class="coins">${'<i></i>'.repeat(Math.min(k+1,6))}</div></div>`).join('')}
+    </div>
+  </div></section>
+
+  <section class="band sec" id="setup"><div class="wrap">
+    <h2>한 기기로 같이 하기</h2>
+    <p class="hint" style="margin-bottom:12px">한 화면을 돌려 가며 해요. 자기 차례에는 다른 사람이 보지 않게 해 주세요. 사람이 모자라면 컴퓨터를 넣으세요.</p>
+    <div class="countRow">인원
+      <input id="cntIn" type="number" min="3" max="20" value="${n}" aria-label="인원 수">
+      ${[3,4,6,8,10].map(k=>`<button class="btn sm ghost" data-act="cnt" data-n="${k}">${k}명</button>`).join('')}
+      <span class="hint">→ 상자 ${boxCount(n)}개</span>
+    </div>
+    <div class="rows">${S.rows.map((r,i)=>`<div class="prow"><span class="dot" style="background:${COLORS[i]}"></span>
+      <input class="pname" data-i="${i}" value="${esc(r.name)}" maxlength="10" aria-label="${i+1}번 이름">
+      <div class="seg"><button class="${r.human?'on':''}" data-act="who" data-i="${i}" data-h="1">사람</button><button class="${r.human?'':'on'}" data-act="who" data-i="${i}" data-h="0">컴퓨터</button></div></div>`).join('')}</div>
+    <div class="acts"><button class="btn big" data-act="start">게임 시작</button></div>
+  </div></section>
+
+  <section class="band sec" id="online"><div class="wrap">
+    <h2>온라인으로 하기</h2>
+    <p class="hint" style="margin-bottom:12px">각자 자기 폰이나 컴퓨터로 이 주소에 들어와요. 한 사람이 방을 만들고 코드 5자리를 알려 주면 나머지가 참가해요. 방장 창을 닫으면 게임이 끝나요.</p>
+    <div class="onl">
+      <label>내 이름<input id="myName" maxlength="10" value="${esc(S.my)}" placeholder="예: 진우"></label>
+      <button class="btn big" data-act="host">방 만들기</button>
+      <div class="onlRow"><input id="codeIn" maxlength="5" placeholder="방 코드" aria-label="방 코드"><button class="btn big ghost" data-act="joinroom">참가하기</button></div>
+      <p id="onlMsg" role="status"></p>
+    </div>
+  </div></section>
+  ${rulesHTML()}`;
+  scrollTo(0,0);
+}
+function setRows(n){n=clamp(n|0||4,3,20);while(S.rows.length<n)S.rows.push({name:'플레이어 '+(S.rows.length+1),human:false});S.rows.length=n}
+
+/* ---------- 화면: 차례 ---------- */
+function showCover(p){
+  app.innerHTML=`<section class="cover"><div><p>${G.round}라운드 · ${G.qi+1}/${G.queue.length}번째 차례</p>
+  <h1><span class="dot" style="background:${p.color};width:.6em;height:.6em"></span> ${esc(p.name)} 차례</h1>
+  <p>다른 사람은 화면을 보지 마세요. 내 규칙은 나만 알아야 해요.</p>
+  <button class="btn big" data-act="begin">내 차례 시작</button></div></section>`;
+  scrollTo(0,0);
+}
+function myRules(p){return G.boxes.map((b,i)=>({b,i})).filter(x=>x.b.rule&&x.b.rule.owner===p.id)}
+function secretNote(p){
+  const out=[];
+  const L=G.last&&G.last[p.id];
+  if(L&&G.lastAR===G.round-1){
+    if(L.mine)out.push(L.mine.ok?`지난 입찰 <b>성공</b>: ${BN(L.mine.box)}에 「${esc(R[L.mine.rid][1])}」 규칙을 붙였어요. (규칙 코인 ${L.mine.bid}개 사용)`:(L.mine.why==='dup'?`지난 입찰 <b>실패</b>: 「${esc(R[L.mine.rid][1])}」 규칙이 이미 다른 상자에 붙어 있어요.`:`지난 입찰 <b>실패</b>: ${BN(L.mine.box)}을 다른 사람이 먼저 차지했어요.`)+` 규칙 코인 ${L.mine.bid}개는 돌려받지 못해요.`);
+    for(const x of L.lost||[])out.push(`${BN(x.box)}에 붙여 둔 내 규칙 「${esc(R[x.rid][1])}」 규칙이 다른 사람의 규칙으로 <b>바뀌었어요</b>.`);
+  }
+  const mr=myRules(p);
+  if(mr.length)out.push('지금 내가 심어 둔 규칙: '+mr.map(x=>`<b>${BN(x.i)}</b> 「${esc(R[x.b.rule.rid][1])}」`).join(', '));
+  return out.length?`<div class="secret">🔒 나만 보는 정보<br>${out.join('<br>')}</div>`:'';
+}
+function showTurn(p){
+  if(!cur||cur.pid!==p.id||cur.round!==G.round)cur={pid:p.id,round:G.round,box:null,bet:Math.min(p.coins,Math.max(1,Math.round(p.coins/(ROUNDS+1-G.round)))),rid:null,rbox:null,bid:0};
+  renderTurn();scrollTo(0,0);
+}
+function betWarn(p){
+  const left=p.coins-cur.bet,need=ROUNDS-G.round;
+  if(left<=0)return `<div class="msg b">이렇게 걸면 코인이 0개가 되어 <b>바로 집니다!</b></div>`;
+  if(left<need)return `<div class="msg w">남은 라운드가 ${need}번인데 코인이 ${left}개만 남아요. 매 라운드 1코인은 걸어야 하니 끝까지 못 버틸 수 있어요.</div>`;
+  return '';
+}
+function renderTurn(){
+  const p=G.players[cur.pid],rr=G.opts.length>0;
+  const mr={};myRules(p).forEach(x=>mr[x.i]=x.b.rule.rid);
+  const ruleOk=!rr||cur.bid===0||(cur.rid&&cur.rbox!==null);
+  app.innerHTML=`<div class="top"><div class="tl"><span class="rn">${G.round}/${ROUNDS} 라운드</span>
+    <span class="who"><span class="dot" style="background:${p.color}"></span>${esc(p.name)}</span>${rr?'<span class="badge">규칙 입찰 라운드</span>':''}</div>
+    <div class="stats"><span>게임 코인 <b class="gold">${p.coins}</b></span><span>규칙 코인 <b class="gold">${p.rc}</b></span><span>점수 <b>${p.score.toLocaleString('ko-KR')}</b></span></div></div>
+  <main class="turn">
+    ${secretNote(p)}
+    <section class="card"><h3>1. 상자 고르기 <small>점수 ÷ 들어온 사람 수 × 건 코인</small></h3>
+      <div class="boxes">${G.boxes.map((b,i)=>`<button class="bx ${cur.box===i?'on':''}" data-act="box" data-i="${i}" aria-pressed="${cur.box===i}">
+        <span class="nm">${BN(i)}</span><span class="sc">${b.score}<small>점</small></span>${mr[i]?`<span class="mine">내 규칙: ${esc(R[mr[i]][1])}</span>`:''}</button>`).join('')}</div>
+    </section>
+    <section class="card"><h3>2. 게임 코인 걸기 <small>최소 1개 · 지금 ${p.coins}개</small></h3>
+      <div class="betrow">
+        <button data-act="bet" data-d="-10">−10</button><button data-act="bet" data-d="-1">−1</button>
+        <span class="betnum" id="betNum">${cur.bet}</span>
+        <button data-act="bet" data-d="1">+1</button><button data-act="bet" data-d="10">+10</button>
+        <input type="range" id="betRange" min="1" max="${p.coins}" value="${cur.bet}" aria-label="걸 코인">
+      </div>
+      <p class="hint" id="betLeft">걸고 나면 ${p.coins-cur.bet}개 남아요. 남은 라운드 ${ROUNDS-G.round}번.${cur.box!==null?` 지금 아무도 더 안 들어온다면 ${BN(cur.box)}에서 ${Math.round(G.boxes[cur.box].score*cur.bet)}점, 2명이면 ${Math.round(G.boxes[cur.box].score/2*cur.bet)}점.`:''}</p>
+      <div id="betWarn">${betWarn(p)}</div>
+    </section>
+    ${rr?`<section class="card"><h3>3. 규칙 입찰 <small>이번에 붙인 규칙은 다음 라운드부터 적용</small></h3>
+      <div class="lbl">규칙 고르기</div>
+      <div class="opts">${G.opts.map(id=>`<button class="opt ${cur.rid===id?'on':''}" data-act="rid" data-id="${id}"><small>${id}번 · ${R[id][0]}</small>${esc(R[id][1])}</button>`).join('')}</div>
+      <div class="lbl">붙일 상자</div>
+      <div class="rboxes">${G.boxes.map((b,i)=>`<button class="${cur.rbox===i?'on':''}" data-act="rbox" data-i="${i}">${LETTERS[i]}</button>`).join('')}</div>
+      <div class="lbl">걸 규칙 코인 <span class="hint">(0개 = 이번엔 입찰 안 함)</span></div>
+      <div class="betrow">
+        <button data-act="bid" data-d="-10">−10</button><button data-act="bid" data-d="-1">−1</button>
+        <span class="betnum">${cur.bid}</span>
+        <button data-act="bid" data-d="1">+1</button><button data-act="bid" data-d="10">+10</button>
+      </div>
+      <p class="hint">입찰은 1, 3, 5, 7, 9라운드에 모두 5번. 많이 건 사람부터 붙여요. 상자를 뺏기거나 같은 규칙이 이미 다른 상자에 있으면 못 붙이고 건 코인은 사라져요. 남은 입찰 ${RULE_ROUNDS.filter(x=>x>=G.round).length}번.</p>
+      ${cur.bid>0&&!(cur.rid&&cur.rbox!==null)?'<div class="msg w">입찰하려면 규칙과 상자를 둘 다 골라 주세요.</div>':''}
+    </section>`:''}
+    <div class="go"><span class="hint">${cur.box===null?'상자를 먼저 골라 주세요.':`${BN(cur.box)}에 ${cur.bet}코인${rr&&cur.bid>0&&ruleOk?` · ${BN(cur.rbox)}에 규칙 입찰 ${cur.bid}코인`:''}`}</span>
+      <button class="btn big" data-act="confirm" ${cur.box===null||!ruleOk?'disabled':''}>완료</button></div>
+    ${histHTML()}
+  </main>`;
+}
+function updateBet(){
+  const p=G.players[cur.pid];
+  const n=document.getElementById('betNum');if(n)n.textContent=cur.bet;
+  const r=document.getElementById('betRange');if(r&&+r.value!==cur.bet)r.value=cur.bet;
+  const w=document.getElementById('betWarn');if(w)w.innerHTML=betWarn(p);
+  const l=document.getElementById('betLeft');if(l)l.textContent=`걸고 나면 ${p.coins-cur.bet}개 남아요. 남은 라운드 ${ROUNDS-G.round}번.`+(cur.box!==null?` 지금 아무도 더 안 들어온다면 ${BN(cur.box)}에서 ${Math.round(G.boxes[cur.box].score*cur.bet)}점, 2명이면 ${Math.round(G.boxes[cur.box].score/2*cur.bet)}점.`:'');
+  const g=document.querySelector('.go .hint');if(g&&cur.box!==null)g.textContent=g.textContent.replace(/\d+코인/,cur.bet+'코인');
+}
+
+/* ---------- 화면: 결과 ---------- */
+function pname(id){const p=G.players[id];return `<span class="dot" style="background:${p.color}"></span>${esc(p.name)}`}
+function boxCards(rec){
+  return `<div class="rgrid">${rec.boxes.map((b,i)=>`<div class="rbox"><header><b>${BN(i)}</b><span>${b.score}점 · ${b.n}명</span></header><ul>
+    ${b.list.length?b.list.map(e=>`<li><span class="pn">${pname(e.id)}</span><span class="pt ${e.pts>0?'ok':e.pts<0?'red':''}">${fmt(e.pts)}점</span>
+      <span class="sub">${e.bet}코인 걸음 · 보통 계산이면 ${e.base.toLocaleString('ko-KR')}점${e.refund?` · 코인 ${e.refund}개 돌려받음`:''}</span></li>`).join(''):'<li class="empty">아무도 안 들어왔어요</li>'}
+  </ul></div>`).join('')}</div>`;
+}
+function boardHTML(){
+  const W=G.phase==='end'?winners().map(p=>p.id):[];
+  return `<table class="board"><thead><tr><th>순위</th><th>이름</th><th style="text-align:right">점수</th><th style="text-align:right">게임 코인</th></tr></thead><tbody>
+  ${ranking().map((p,i)=>`<tr class="${p.out?'out':''}"><td>${p.out?'-':i+1}</td><td>${pname(p.id)}${p.human?'':' <small class="hint">컴퓨터</small>'}${G.me===p.id?' <small class="hint">(나)</small>':''}${p.out?`<span class="tag">${p.outRound}R 탈락</span>`:''}${W.includes(p.id)?'<span class="tag win">우승</span>':''}</td>
+  <td class="n"><b>${p.score.toLocaleString('ko-KR')}</b></td><td class="n">${p.coins}</td></tr>`).join('')}</tbody></table>`;
+}
+function histHTML(){
+  if(!G.hist.length)return '';
+  return `<section class="hist"><h3 style="font-size:22px;margin:10px 0 6px">지난 라운드 기록 <small class="hint">결과를 보고 숨은 규칙을 추리해 보세요</small></h3>
+  ${[...G.hist].reverse().map(h=>`<details><summary>${h.round}라운드 ${h.auction?'· 규칙 입찰 있었음':''}</summary>
+    ${h.boxes.map((b,i)=>`<p class="hb"><b>${BN(i)}</b> ${b.score}점 · ${b.n}명 — ${b.list.map(e=>`${esc(G.players[e.id].name)} ${e.bet}코인→<span class="${e.pts<0?'red':''}">${fmt(e.pts)}</span>${e.pts!==e.base?' <span class="warn">(보통 '+e.base+')</span>':''}${e.refund?` (+${e.refund}코인)`:''}`).join(', ')||'없음'}</p>`).join('')}
+  </details>`).join('')}</section>`;
+}
+function showReport(){
+  const rec=G.hist[G.hist.length-1],host=!G.online||!IS_CLIENT;
+  const me=G.online?G.players[G.me]:null;
+  app.innerHTML=`<section class="band rep"><div class="wrap">
+    <p class="hint">${rec.round}/${ROUNDS} 라운드 결과</p>
+    <h1>${G.final?'마지막 라운드 결과':rec.round+'라운드 결과'}</h1>
+    ${rec.out.length?`<div class="msg b">게임 코인이 0개가 되어 탈락: ${rec.out.map(id=>esc(G.players[id].name)).join(', ')}</div>`:''}
+    ${rec.auction?`<div class="msg w">규칙 입찰이 끝났어요. 새 규칙은 다음 라운드부터 적용돼요. 누가 어디에 무엇을 붙였는지는 ${G.online?'각자 자기 화면에서만':'각자 다음 차례 화면에서 몰래'} 확인해요.</div>`:''}
+    ${me&&!me.out&&rec.auction?secretNoteNow(me):''}
+    ${boxCards(rec)}
+    <h2 style="margin:22px 0 8px">점수판</h2>${boardHTML()}
+    <div class="acts">${host?(G.final?`<button class="btn big" data-act="next">최종 결과 보기</button>`:`<button class="btn big" data-act="next">${rec.round+1}라운드 시작</button>`):'<p class="hint">방장이 다음 라운드를 시작하길 기다리는 중…</p>'}
+      ${G.online?'':'<button class="btn big ghost" data-act="home">처음 화면</button>'}</div>
+    ${histHTML()}
+  </div></section>`;
+  scrollTo(0,0);
+}
+function secretNoteNow(p){const r=G.round;G.round=r+1;const h=secretNote(p);G.round=r;return h}
+function showEnd(){
+  const W=winners();
+  const byRound={};for(const a of G.alog)(byRound[a.round]=byRound[a.round]||[]).push(a);
+  app.innerHTML=`<section class="band rep"><div class="wrap">
+    <p class="hint">게임 끝</p>
+    <h1>${W.length?W.map(p=>esc(p.name)).join(', ')+' 우승!':'모두 탈락했어요'}</h1>
+    ${W.length?`<p class="lead">${W[0].score.toLocaleString('ko-KR')}점</p>`:''}
+    ${boardHTML()}
+    <h2 style="margin:26px 0 8px">숨은 규칙 공개</h2>
+    <div class="card reveal">${Object.keys(byRound).length?Object.keys(byRound).map(r=>`<p class="lbl">${r}라운드 입찰</p><ul>${byRound[r].sort((a,b)=>b.bid-a.bid).map(a=>`<li>${pname(a.id)} → ${BN(a.box)} 「${esc(R[a.rid][1])}」 · 규칙 코인 ${a.bid}개 · ${a.ok?'<b class="ok">붙임</b>':`<span class="red">실패 (${a.why==='dup'?'같은 규칙이 이미 있음':'상자 이미 차지됨'})</span>`}</li>`).join('')}</ul>`).join(''):'<p>아무도 규칙을 붙이지 않았어요.</p>'}
+    <p class="lbl">마지막에 상자에 붙어 있던 규칙</p><ul>${G.boxes.map((b,i)=>`<li>${BN(i)}: ${b.rule?`「${esc(R[b.rule.rid][1])}」 — ${pname(b.rule.owner)} (${b.rule.round}라운드)`:'없음'}</li>`).join('')}</ul></div>
+    <div class="acts"><button class="btn big" data-act="home">처음 화면</button></div>
+    ${histHTML()}
+  </div></section>`;
+  scrollTo(0,0);
+}
+
+/* ---------- 온라인 연결 (방장 중심) ----------
+   먼저 컴퓨터끼리 바로 연결(PeerJS)하고, 막히면 공개 중계 서버(MQTT)로 바꾼다. (전쟁 시뮬레이터와 같은 방식) */
+const RELAY_URLS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const ICE={iceServers:[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}]};
+function relayConnect(opts,ok,fail,i=0){
+  if(typeof mqtt==='undefined'||i>=RELAY_URLS.length){fail();return}
+  let done=false;
+  const c=mqtt.connect(RELAY_URLS[i],Object.assign({connectTimeout:6000,reconnectPeriod:2000,clean:true},opts));
+  const next=()=>{if(done)return;done=true;try{c.end(true)}catch(e){}relayConnect(opts,ok,fail,i+1)};
+  const to=setTimeout(next,7000);
+  c.on('connect',()=>{if(done)return;done=true;clearTimeout(to);ok(c)});
+  c.on('error',()=>{if(!done){clearTimeout(to);next()}});
+}
+const Net={
+  peer:null,mq:null,isHost:false,conns:{},hostConn:null,myId:null,prefix:'boxbet26kr-',
+  onMsg:null,onHostMsg:null,onJoin:null,onLeave:null,onHostLost:null,
+  code(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<5;i++)s+=A[rnd(A.length)];return s},
+  topic(code){return 'boxbet26kr/'+code},
+  create(ok,fail){
+    this.close();const code=this.code(),base=this.topic(code),me=this.prefix+code;
+    if(typeof Peer==='undefined'&&typeof mqtt==='undefined'){fail('인터넷 연결이 필요해요 (연결 도구를 못 불러왔어요)');return}
+    this.isHost=true;this.myId=me;
+    let opened=false,failed=0;
+    const success=()=>{if(!opened){opened=true;clearTimeout(to);ok(code)}};
+    const bad=msg=>{if(++failed>=2&&!opened){clearTimeout(to);fail(msg)}};
+    const to=setTimeout(()=>{if(!opened)fail('연결 서버가 응답하지 않아요. 인터넷을 확인해 주세요.')},15000);
+    if(typeof Peer!=='undefined'){
+      const peer=this.peer=new Peer(me,{config:ICE});
+      peer.on('open',success);
+      peer.on('connection',c=>{
+        c.on('open',()=>{this.conns[c.peer]=c;this.onJoin&&this.onJoin(c.peer,c.metadata||{},c)});
+        c.on('data',d=>this._fromClient(c.peer,d));
+        c.on('close',()=>{if(this.conns[c.peer]===c){delete this.conns[c.peer];this.onLeave&&this.onLeave(c.peer)}});
+      });
+      let tries=0;peer.on('disconnected',()=>{if(opened&&tries++<3)setTimeout(()=>{try{if(!peer.destroyed)peer.reconnect()}catch(e){}},2000)});
+      peer.on('error',e=>{
+        if(e.type==='unavailable-id'&&!opened){clearTimeout(to);this.close();this.create(ok,fail);return}
+        if(!opened)bad('연결 오류: '+e.type);
+      });
+    }else failed++;
+    relayConnect({will:{topic:base+'/hl',payload:'1',qos:1}},mq=>{
+      if(!this.isHost||this.myId!==me){try{mq.end(true)}catch(e){}return}
+      this.mq=mq;mq.subscribe(base+'/h',{qos:1});
+      mq.on('message',(tp,buf)=>{
+        let p;try{p=JSON.parse(buf.toString())}catch(e){return}
+        if(p.k==='hello'){
+          if(this.conns[p.id])return;
+          const conn={relay:true,send:m=>mq.publish(base+'/c/'+p.id,JSON.stringify(m),{qos:1})};
+          this.conns[p.id]=conn;this.onJoin&&this.onJoin(p.id,{name:p.name},conn);
+        }else if(p.k==='d'&&this.conns[p.id]&&this.conns[p.id].relay)this._fromClient(p.id,p.m);
+        else if(p.k==='bye'&&this.conns[p.id]&&this.conns[p.id].relay){delete this.conns[p.id];this.onLeave&&this.onLeave(p.id)}
+      });
+      success();
+    },()=>bad('연결 서버에 닿지 않아요. 인터넷을 확인해 주세요.'));
+  },
+  join(code,name,ok,fail){
+    this.close();code=code.toUpperCase();
+    const base=this.topic(code),me='g'+Math.random().toString(36).slice(2,10);
+    this.myId=me;this.isHost=false;
+    let state='p2p';
+    const finish=()=>{clearTimeout(to);state='done';ok()};
+    const giveUp=msg=>{if(state==='done'||state==='failed')return;state='failed';clearTimeout(to);this.close();fail(msg)};
+    const tryRelay=()=>{
+      if(state!=='p2p')return;state='relay';
+      if(this.peer){try{this.peer.destroy()}catch(e){}this.peer=null;this.hostConn=null}
+      relayConnect({will:{topic:base+'/h',payload:JSON.stringify({k:'bye',id:me}),qos:1}},mq=>{
+        if(state!=='relay'){try{mq.end(true)}catch(e){}return}
+        this.mq=mq;
+        const conn=this.hostConn={relay:true,send:m=>mq.publish(base+'/h',JSON.stringify({k:'d',id:me,m}),{qos:1})};
+        mq.subscribe([base+'/c/'+me,base+'/hl'],{qos:1},()=>{mq.publish(base+'/h',JSON.stringify({k:'hello',id:me,name}),{qos:1})});
+        mq.on('message',(tp,buf)=>{
+          if(tp===base+'/hl'){if(this.hostConn===conn)this.onHostLost&&this.onHostLost();return}
+          let m;try{m=JSON.parse(buf.toString())}catch(e){return}
+          if(state==='relay')finish();
+          this._handle(m);
+        });
+        setTimeout(()=>{if(state==='relay')giveUp('그 코드의 방을 찾을 수 없어요. 코드를 확인해 주세요.')},8000);
+      },()=>giveUp('방에 연결하지 못했어요. 인터넷을 확인해 주세요.'));
+    };
+    const to=setTimeout(()=>giveUp('방에 연결하지 못했어요. 코드를 확인하고 다시 눌러 주세요.'),30000);
+    if(typeof Peer==='undefined'||/[?&]relay=1/.test(location.search)){tryRelay();return}
+    const peer=this.peer=new Peer(me,{config:ICE});
+    let p2pTimer=setTimeout(tryRelay,4000);
+    peer.on('open',()=>{
+      if(state!=='p2p')return;
+      clearTimeout(p2pTimer);p2pTimer=setTimeout(tryRelay,6000);
+      const c=this.hostConn=peer.connect(this.prefix+code,{metadata:{name},reliable:true,serialization:'json'});
+      c.on('open',()=>{if(state!=='p2p')return;clearTimeout(p2pTimer);finish()});
+      c.on('data',d=>this._handle(d));
+      c.on('close',()=>{if(this.hostConn===c)this.onHostLost&&this.onHostLost()});
+    });
+    peer.on('error',()=>{if(state==='p2p'){clearTimeout(p2pTimer);tryRelay()}});
+  },
+  emit(msg){if(!this.isHost&&this.hostConn)try{this.hostConn.send(msg)}catch(e){}},
+  sendTo(id,msg){if(this.isHost&&this.conns[id])try{this.conns[id].send(msg)}catch(e){}},
+  _fromClient(id,msg){if(this.onHostMsg)try{this.onHostMsg(id,msg)}catch(e){console.error(e)}},
+  _handle(msg){if(this.onMsg)try{this.onMsg(msg)}catch(e){console.error(e)}},
+  close(){
+    const p=this.peer,mq=this.mq,wasHost=this.isHost,id=this.myId,hc=this.hostConn;
+    this.peer=null;this.mq=null;this.hostConn=null;this.conns={};this.isHost=false;
+    this.onMsg=this.onHostMsg=this.onJoin=this.onLeave=this.onHostLost=null;
+    if(p)try{p.destroy()}catch(e){}
+    if(mq)try{
+      if(wasHost)mq.publish(this.topic(id.slice(this.prefix.length))+'/hl','1');
+      else if(hc&&hc.relay)mq.publish(mq.options.will.topic,mq.options.will.payload);
+      setTimeout(()=>{try{mq.end(true)}catch(e){}},200);
+    }catch(e){}
+  }
+};
+
+/* ---------- 온라인 게임 ---------- */
+let LB=null,IS_CLIENT=false;
+function onlMsg(t){const m=document.getElementById('onlMsg');if(m)m.textContent=t}
+function myName(){return (S.my||'').trim().slice(0,10)}
+function leaveOnline(){if(Net.isHost||IS_CLIENT||LB)Net.close();LB=null;IS_CLIENT=false;if(G&&G.online)G=null}
+function hostRoom(){
+  const name=myName();if(!name)return onlMsg('내 이름을 먼저 적어 주세요.');
+  onlMsg('방을 만드는 중… (몇 초 걸려요)');
+  Net.create(code=>{
+    IS_CLIENT=false;G=null;LB={code,players:[{pid:'host',name}],comps:2};
+    Net.onJoin=(pid,meta)=>{
+      let name=String(meta.name||'손님').trim().slice(0,10)||'손님';
+      if(!G){
+        if(LB.players.length>=20){Net.sendTo(pid,{k:'deny',msg:'방이 꽉 찼어요 (최대 20명).'});return}
+        const base=name;let k=2;while(LB.players.some(p=>p.name===name))name=base+k++;
+        LB.players.push({pid,name});if(LB.players.length+LB.comps>20)LB.comps=20-LB.players.length;
+        lobbyCast();showLobby();return;
+      }
+      const p=G.players.find(p=>p.owner&&p.owner!=='host'&&p.offline&&p.name===name);
+      if(p){p.owner=pid;p.offline=false;sendState(p.id);progCast();return}
+      Net.sendTo(pid,{k:'deny',msg:'이미 시작된 게임이에요. 연결이 끊긴 사람은 처음과 같은 이름으로 들어오면 이어서 할 수 있어요.'});
+    };
+    Net.onLeave=pid=>{
+      if(!G){if(!LB)return;LB.players=LB.players.filter(p=>p.pid!==pid);lobbyCast();showLobby();return}
+      const p=G.players.find(p=>p.owner===pid);if(p){p.offline=true;progCast();checkDone()}
+    };
+    Net.onHostMsg=(pid,m)=>{if(m&&m.k==='submit')onSubmit(pid,m)};
+    showLobby();
+  },msg=>onlMsg(msg));
+}
+function joinRoom(){
+  const name=myName(),code=(document.getElementById('codeIn').value||'').trim().toUpperCase();
+  if(!name)return onlMsg('내 이름을 먼저 적어 주세요.');
+  if(code.length!==5)return onlMsg('방 코드 5자리를 넣어 주세요.');
+  onlMsg('방에 들어가는 중… (최대 20초)');
+  Net.join(code,name,()=>{
+    IS_CLIENT=true;G=null;onlMsg('들어왔어요!');
+    Net.onMsg=onClientMsg;
+    Net.onHostLost=()=>{if(!IS_CLIENT)return;IS_CLIENT=false;G=null;cur=null;app.innerHTML=`<section class="cover"><div><h1>연결이 끊겼어요</h1><p>방장과의 연결이 끊어졌어요. 방장이 방에 있다면 같은 이름과 코드로 다시 들어가 보세요.</p><button class="btn big" data-act="home">처음으로</button></div></section>`};
+  },msg=>onlMsg(msg));
+}
+function onClientMsg(m){
+  if(!m||!m.k)return;
+  if(m.k==='lobby'){LB=m;if(!G)showLobby()}
+  else if(m.k==='deny'){leaveOnline();showSetup();onlMsg(m.msg)}
+  else if(m.k==='state'){
+    const keep=G&&cur&&G.phase==='turn'&&m.G.phase==='turn'&&G.round===m.G.round;
+    G=m.G;G.me=m.me;G.online=true;
+    const me=G.players[G.me];
+    if(G.phase==='turn'){if(!me.out&&!G.done.includes(me.id)){if(!keep)showTurn(me)}else showWait()}
+    else if(G.phase==='report'){cur=null;showReport()}
+    else{cur=null;showEnd()}
+  }
+  else if(m.k==='prog'&&G){G.done=m.done;G.players.forEach(p=>p.offline=m.off.includes(p.id));renderWait()}
+}
+function lobbyCast(){if(!LB)return;const msg={k:'lobby',code:LB.code,players:LB.players.map(p=>({name:p.name})),comps:LB.comps};LB.players.forEach(p=>{if(p.pid!=='host')Net.sendTo(p.pid,msg)})}
+function showLobby(){
+  const host=!IS_CLIENT,total=LB.players.length+LB.comps;
+  app.innerHTML=`<section class="band rep"><div class="wrap" style="max-width:760px">
+  <p class="hint">방 코드</p><h1 class="code">${esc(LB.code)}</h1>
+  <p>${host?'친구에게 이 코드를 알려 주세요. 같은 게임 주소에서 "참가하기"에 코드를 넣으면 들어와요.':'방에 들어왔어요. 방장이 게임을 시작하길 기다리는 중…'}</p>
+  <h2 style="margin:20px 0 10px">참가한 사람 ${LB.players.length}명</h2>
+  <div class="rows">${LB.players.map((p,i)=>`<div class="prow"><span class="dot" style="background:${COLORS[i]}"></span><b>${esc(p.name)}</b>${i===0?' <small class="hint">방장</small>':''}</div>`).join('')}</div>
+  <div class="countRow" style="margin-top:16px">컴퓨터 ${host?`<div class="step"><button data-act="comp" data-d="-1" aria-label="줄이기">−</button><b>${LB.comps}</b><button data-act="comp" data-d="1" aria-label="늘리기">+</button></div>`:`<b>${LB.comps}</b>`} <span class="hint">· 모두 ${total}명 → 상자 ${boxCount(Math.max(3,total))}개 (3~20명)</span></div>
+  <div class="acts">${host?`<button class="btn big" data-act="startOn" ${total<3||total>20?'disabled':''}>게임 시작</button><button class="btn big ghost" data-act="home">방 닫기</button>`:`<button class="btn big ghost" data-act="home">나가기</button>`}</div>
+  ${host&&total<3?'<p class="hint">3명 이상이어야 시작할 수 있어요. 컴퓨터를 늘려 보세요.</p>':''}
+  </div></section>`;
+  scrollTo(0,0);
+}
+function startOnline(){
+  const rows=LB.players.map(p=>({name:p.name,human:true,owner:p.pid}));
+  for(let i=0;i<LB.comps;i++)rows.push({name:'컴퓨터 '+(i+1),human:false});
+  newGame(rows,true);
+}
+/* 다른 사람에게 보내는 화면 정보: 남의 규칙·선택·입찰은 지운다 */
+function viewFor(pid){
+  const v=JSON.parse(JSON.stringify(G));
+  if(G.phase!=='end'){
+    v.boxes=v.boxes.map(b=>({score:b.score,rule:b.rule&&b.rule.owner===pid?b.rule:null}));
+    v.ch={};v.alog=v.alog.filter(a=>a.id===pid);v.last=G.last[pid]?{[pid]:G.last[pid]}:{};
+    v.players.forEach(p=>{if(p.id!==pid){p.rc=null;p.owner=null}});
+  }
+  return v;
+}
+function sendState(id){const p=G.players[id];if(p.owner&&p.owner!=='host'&&!p.offline)Net.sendTo(p.owner,{k:'state',G:viewFor(id),me:id})}
+function broadcast(){if(!IS_CLIENT&&G)G.players.forEach(p=>sendState(p.id))}
+function progCast(){if(IS_CLIENT||!G)return;renderWait();const msg={k:'prog',done:G.done,off:G.players.filter(p=>p.offline).map(p=>p.id)};G.players.forEach(p=>{if(p.owner&&p.owner!=='host'&&!p.offline)Net.sendTo(p.owner,msg)})}
+function validChoice(p,m){
+  const box=m.box,bet=m.bet;
+  if(!Number.isInteger(box)||box<0||box>=G.nb||!Number.isInteger(bet)||bet<1||bet>p.coins)return null;
+  let rule=null;const r=m.rule;
+  if(r&&G.opts.includes(r.rid)&&Number.isInteger(r.box)&&r.box>=0&&r.box<G.nb&&Number.isInteger(r.bid)&&r.bid>0&&r.bid<=p.rc)rule={rid:r.rid,box:r.box,bid:r.bid};
+  return {box,bet,rule};
+}
+function onSubmit(pid,m){
+  if(!G||G.phase!=='turn'||m.round!==G.round)return;
+  const p=G.players.find(p=>p.owner===pid);
+  if(!p||p.out||G.done.includes(p.id))return;
+  const c=validChoice(p,m);if(!c)return;
+  G.ch[p.id]=c;G.done.push(p.id);progCast();checkDone();
+}
+function checkDone(){
+  if(!G||!G.online||IS_CLIENT||G.phase!=='turn')return;
+  if(!alive().some(p=>p.human&&!p.offline&&!G.done.includes(p.id)))resolve();
+}
+function showWait(){
+  app.innerHTML=`<section class="cover"><div><p>${G.round}라운드</p><h1>다른 사람을 기다리는 중</h1>
+  <p id="prog"></p><ul class="wl" id="waitList"></ul>
+  ${IS_CLIENT?'<p>모두 끝내면 결과가 바로 나와요.</p>':'<button class="btn big ghost" data-act="force">기다리지 않고 진행</button><p class="hint" style="margin-top:10px">아직 안 낸 사람은 이번 라운드만 컴퓨터가 대신 고릅니다. (규칙 입찰은 안 함)</p>'}
+  </div></section>`;
+  scrollTo(0,0);renderWait();
+}
+function renderWait(){
+  if(!G||!G.online)return;
+  const hs=G.players.filter(p=>p.human&&!p.out),dn=hs.filter(p=>G.done.includes(p.id)).length;
+  const pg=document.getElementById('prog');if(pg)pg.textContent=`끝낸 사람 ${dn}/${hs.length}`;
+  const wl=document.getElementById('waitList');
+  if(wl)wl.innerHTML=hs.map(p=>{const st=G.done.includes(p.id)?['s-done','다 했어요']:p.offline?['s-off','연결 끊김']:['s-wait','생각하는 중'];return `<li><span><span class="dot" style="background:${p.color}"></span> ${esc(p.name)}${p.id===G.me?' (나)':''}</span><b class="${st[0]}">${st[1]}</b></li>`}).join('');
+}
+
+/* ---------- 이벤트 ---------- */
+app.addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]');if(!b||b.disabled)return;
+  const a=b.dataset.act;
+  if(a==='jump')document.getElementById('setup').scrollIntoView({behavior:'smooth'});
+  else if(a==='jumpOn'){document.getElementById('online').scrollIntoView({behavior:'smooth'});document.getElementById('myName').focus({preventScroll:true})}
+  else if(a==='host')hostRoom();
+  else if(a==='joinroom')joinRoom();
+  else if(a==='comp'){LB.comps=clamp(LB.comps+(+b.dataset.d),0,20-LB.players.length);lobbyCast();showLobby()}
+  else if(a==='startOn'){if(LB.players.length+LB.comps>=3)startOnline()}
+  else if(a==='force'){if(Net.isHost&&G&&G.phase==='turn')resolve()}
+  else if(a==='cnt'){setRows(+b.dataset.n);showSetup();document.getElementById('setup').scrollIntoView()}
+  else if(a==='who'){S.rows[+b.dataset.i].human=b.dataset.h==='1';showSetup();document.getElementById('setup').scrollIntoView()}
+  else if(a==='start')newGame();
+  else if(a==='resume'){G=load();if(!G)return showSetup();G.phase==='report'?showReport():G.phase==='end'?showEnd():nextTurn()}
+  else if(a==='begin')showTurn(G.players[G.queue[G.qi]]);
+  else if(a==='box'){cur.box=+b.dataset.i;renderTurn()}
+  else if(a==='bet'){cur.bet=clamp(cur.bet+(+b.dataset.d),1,G.players[cur.pid].coins);updateBet()}
+  else if(a==='rid'){cur.rid=+b.dataset.id;if(cur.bid===0)cur.bid=Math.min(5,G.players[cur.pid].rc);renderTurn()}
+  else if(a==='rbox'){cur.rbox=+b.dataset.i;if(cur.bid===0)cur.bid=Math.min(5,G.players[cur.pid].rc);renderTurn()}
+  else if(a==='bid'){cur.bid=clamp(cur.bid+(+b.dataset.d),0,G.players[cur.pid].rc);renderTurn()}
+  else if(a==='confirm'){
+    const p=G.players[cur.pid];
+    const m={round:G.round,box:cur.box,bet:cur.bet,rule:G.opts.length&&cur.bid>0?{rid:cur.rid,box:cur.rbox,bid:cur.bid}:null};
+    const c=validChoice(p,m);if(!c)return;
+    if(G.online){
+      if(IS_CLIENT){Net.emit(Object.assign({k:'submit'},m));G.done.push(p.id);cur=null;showWait()}
+      else{G.ch[p.id]=c;G.done.push(p.id);cur=null;progCast();showWait();checkDone()}
+      return;
+    }
+    G.ch[p.id]=c;cur=null;G.qi++;save();nextTurn();
+  }
+  else if(a==='next'){if(!IS_CLIENT)goNext()}
+  else if(a==='home'){leaveOnline();showSetup()}
+});
+app.addEventListener('input',e=>{
+  if(e.target.classList.contains('pname'))S.rows[+e.target.dataset.i].name=e.target.value;
+  if(e.target.id==='myName'){S.my=e.target.value;try{localStorage.setItem('boxbet-name',S.my)}catch(x){}}
+  if(e.target.id==='betRange'&&cur){cur.bet=+e.target.value;updateBet()}
+});
+app.addEventListener('change',e=>{if(e.target.id==='cntIn'){setRows(+e.target.value);showSetup();document.getElementById('setup').scrollIntoView()}});
+showSetup();
+</script>
+</body>
+</html>
